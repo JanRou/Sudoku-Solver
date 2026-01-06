@@ -15,12 +15,12 @@ class NormalSudoku(BaseSudoku):
         self.updateSudoku = 99
         self.done = 100
         self.ConstraintChecked = False
-        self.steps = {  self.start:                  'Set single candidate as solution in cells'
-                      , self.findPossibleCandidates: 'Find possible candidates'
-                      , self.findSingles:            'Find single candidate in row, column and group'
-                      , self.findNakedPairsRow:      'Find naked pairs row wise'
-                      , self.findNakedPairsColumn:   'Find naked pairs column wise'
-                      , self.findNakedPairsGroup:    'Find naked pairs 3x3 square wise'
+        self.steps = {  self.start:                  'Set single candidate in cells for: '
+                      , self.findPossibleCandidates: 'Find possible candidates:'
+                      , self.findSingles:            'Find single candidate in row, column and group: '
+                      , self.findNakedPairsRow:      'Find naked pairs row wise: '
+                      , self.findNakedPairsColumn:   'Find naked pairs column wise:'
+                      , self.findNakedPairsGroup:    'Find naked pairs 3x3 square wise:'
                       , self.updateSudoku:           'Update sudoku'
                       , self.done:                   'Done, solved'}
 
@@ -44,85 +44,114 @@ class NormalSudoku(BaseSudoku):
     def SetSingles(self):
         self.FindSinglesBase(self.FindSinglesGroup) # uses standard base hook
 
-    def CellInCellsWithPairs( self, row, column, cellsWithPairs):
-        # helper function ? Could one use the marks?
+    def GetCellsWithPairOfCandidates(self, cellsWithPairs):
+        # helper function returns tuple with two cells and a set with the two numbers in the pair
+        # otherwise empty arrays. Argument cellsWithPair have to have two candidates in each cell.
+        result = ([], [])
+        if cellsWithPairs != []:
+            # The array holds a possible naked pair, find it
+            # pair cell i with other cell j in the list of cells with pairs
+            for i in range(len(cellsWithPairs)-1):            
+                for j in range(i+1,len(cellsWithPairs)):
+                    # make a union of the two pairs in cell i and j with two numbers
+                    pairsOfCandidates = set(cellsWithPairs[i].Candidates) | set(cellsWithPairs[j].Candidates) 
+                    if len(pairsOfCandidates) == 2:
+                        # Found a pair of matching numbers
+                        # Set marks for the pairs for the view
+                        cellsWithPairs[i].MarkPair()
+                        cellsWithPairs[j].MarkPair()
+                        cellsWithSamePair = []
+                        cellsWithSamePair.append(cellsWithPairs[i])
+                        cellsWithSamePair.append(cellsWithPairs[j])
+                        result = (cellsWithSamePair,pairsOfCandidates)
+                        break; # break so only one naked pair is in cellsWithSamePair
+        return result
+
+    def IsRowAndColumnInCellsPaired( self, row, column, cellsWithSamePair):
+        # helper function returns true when the row and column is the same as for one of the cells in
+        # cellsWithSamePair.
         result = False
-        for cell in cellsWithPairs:
+        for cell in cellsWithSamePair:
             result = cell.Row == row and cell.Column == column
-            if result:
+            if result: # break at first hit
                 break
         return result
 
-    def GetPairsOfCandidateNumbers(self, cellsWithPairs):
-        # helper function
-        result = []
-        for i in range(len(cellsWithPairs)-1):
-            for j in range(i+1,len(cellsWithPairs)):
-                pair = set(cellsWithPairs[i].Candidates) | set(cellsWithPairs[j].Candidates) # | means union of two pairs
-                if len(pair) == 2:
-                    # Found a pair of numbers
-                    result.append(pair)
-                    # Set marks for the pairs for the view
-                    cellsWithPairs[i].Mark()
-                    cellsWithPairs[j].Mark()
-                    break; # there have to be only one naked pair in cellsWithPair (do check it or don't?)
-        return result
+    def RemoveCandiatesForPairFound(self, cellsWithSamePair, pairsOfCandidates, cell):
+        # Removes candidates in pairOfCandidateNumbers from the cell, when
+        # the cell is not solved cell and the cell is not one of the two cells holding the pair
+        # returns string like: '[2][4] removed candidates 1, 6,'
+        sb = [] # stringbuilder
+        if not (cell.Solved or self.IsRowAndColumnInCellsPaired( cell.Row, cell.Column, cellsWithSamePair)):
+            sb.append( '[') 
+            sb.append(str(cell.Row))
+            sb.append( '][')
+            sb.append(str(cell.Column))
+            sb.append( '] removed candidates: ')
+            for candiateToRemove in pairsOfCandidates:
+                cell.Remove(candiateToRemove)             
+                sb.append( str(candiateToRemove))
+                sb.append( ', ')
+        return ''.join(sb)
+
+    def GetCellsWithAPairForRow(self, row):
+        # Helper function iterates through row to find cells with two candidates
+        # returns a list of cells with a pair of two candidates
+        cellsWithAPair = []
+        for column in range(self.dimension):
+            if (not self.sudoku[row][column].Solved) and len(self.sudoku[row][column].Candidates) == 2:
+                cellsWithAPair.append(self.sudoku[row][column])
+        return cellsWithAPair
     
-    def RemoveCandiatesForPairsFound(self, cellsWithPairs, pairsOfCandidateNumbers, cell):
-        if not (self.CellInCellsWithPairs( cell.Row, cell.Column, cellsWithPairs) or cell.Solved):
-            for candiatePairToRemove in pairsOfCandidateNumbers:
-                for candiateToRemove in candiatePairToRemove:
-                    cell.Remove(candiateToRemove)
-    
-    def FindNakedPairsRow(self):        
+    def FindNakedPairRow(self):        
+        # returns string like
+        # 'pair in row for cell[2][4] removed candidates 1, 6, cell[2][6] removed candidates 1, 6'
+        sb = [] # stringbuilder
+        sb.append(' pair in row for')
         for row in range(self.dimension):
             # Get all candidate pairs per row
-            cellsWithPairs = []
-            for column in range(self.dimension):
-                if (not self.sudoku[row][column].Solved) and len(self.sudoku[row][column].Candidates) == 2:
-                    cellsWithPairs.append(self.sudoku[row][column])
-            # TODO FindNakedPairs... skal ikke opdatere sudoku. Det skal UpdateChange. Markørerne for 
-            # TODO par fjerner UpdateChange, når den har fjernet kandidater fra øvrige celler.
+            cellsWithAPair = self.GetCellsWithAPairForRow(row)
             # Find pairs of numbers from two cells with the same pair of candidates
-            pairsOfCandidateNumbers = self.GetPairsOfCandidateNumbers(cellsWithPairs)
-            # remove candidates from all other cells of the row that are in pairsOfCandidateNumbers
-            for column in range(self.dimension):
-                self.RemoveCandiatesForPairsFound( cellsWithPairs, pairsOfCandidateNumbers, self.sudoku[row][column])
+            (cellsWithSamePair,pairsOfCandidates) = self.GetCellsWithPairOfCandidates(cellsWithAPair)
+            # remove candidates from all other cells of the row that is in the set pairsOfCandidateNumbers
+            if pairsOfCandidates != []:
+                for column in range(self.dimension):
+                    sb.append(' cell')
+                    mes = self.RemoveCandiatesForPairFound( cellsWithSamePair, pairsOfCandidates, self.sudoku[row][column])
+                    sb.append(mes)
+        return ''.join(sb)
 
     def FindNakedPairsColumn(self):
+        #
+        # HER TIL refaktor som for row
+        #
         for column in range(self.dimension):
             # Get all candidate pairs per column
             cellsWithPairs = []
             for row in range(self.dimension):
                 if (not self.sudoku[row][column].Solved) and len(self.sudoku[row][column].Candidates) == 2:
                     cellsWithPairs.append(self.sudoku[row][column])
-            # TODO FindNakedPairs... skal ikke opdatere sudoku. Det skal UpdateChange. Markørerne for 
-            # TODO par fjerner UpdateChange, når den har fjernet kandidater fra øvrige celler.
             # Find pairs of numbers from two cells with the same pair of candidates
-            pairsOfCandidateNumbers = self.GetPairsOfCandidateNumbers(cellsWithPairs)
+            pairsOfCandidateNumbers = self.GetCellsWithPairOfCandidates(cellsWithPairs)
             # remove candidates from all other cells of the column that are in pairsOfCandidateNumbers
             for row in range(self.dimension):
-                self.RemoveCandiatesForPairsFound( cellsWithPairs, pairsOfCandidateNumbers, self.sudoku[row][column])
+                self.RemoveCandiatesForPairFound( cellsWithPairs, pairsOfCandidateNumbers, self.sudoku[row][column])
 
     def FindNakedPairsGroup(self):
+        #
+        # HER TIL refaktor som for row
+        #
         for group in range(self.dimension):
             # Get all candidate pairs per group
             cellsWithPairs = []
             for cell in self.groups[group]:
                 if (not cell.Solved) and len(cell.Candidates) == 2:
                     cellsWithPairs.append(cell)
-            # TODO FindNakedPairs... skal ikke opdatere sudoku. Det skal UpdateChange. Markørerne for 
-            # TODO par fjerner UpdateChange, når den har fjernet kandidater fra øvrige celler.
             # Find pairs of numbers from two cells with the same pair of candidates
-            pairsOfCandidateNumbers = self.GetPairsOfCandidateNumbers(cellsWithPairs)
+            pairsOfCandidateNumbers = self.GetCellsWithPairOfCandidates(cellsWithPairs)
             # remove candidates from all other cells of the row that are in pairs
             for cell in self.groups[group]:
-                self.RemoveCandiatesForPairsFound( cellsWithPairs, pairsOfCandidateNumbers, cell)
-
-    # def FindNakedPairs(self):
-    #     self.FindNakedPairsRow()
-    #     self.FindNakedPairsColumn()
-    #     self.FindNakedPairsGroup()
+                self.RemoveCandiatesForPairFound( cellsWithPairs, pairsOfCandidateNumbers, cell)
 
     def TakeStep(self):
         # TODO add more rules and more states
@@ -130,65 +159,66 @@ class NormalSudoku(BaseSudoku):
         if not self.ConstraintChecked:
             self.ConstraintChecked = self.Check()
             if not self.ConstraintChecked:
-                result = 'Sudoku is bad. It has two or more cells with same number'                
+                log = 'Sudoku is bad. It has two or more cells with same number'                
         if not self.Solved and self.ConstraintChecked:
-            result = self.steps[self.state]
+            log = self.steps[self.state]
             match self.state:
                 case self.start:
-                    self.SetSingleCandidatesAsnewNumber()
+                    message = self.SetSingleCandidatesAsnewNumber()
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + message
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                         self.state = self.findPossibleCandidates
                 case self.findPossibleCandidates:
                     self.FindPossibleCandidates()
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + ", yes"
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                         self.state = self.findSingles
                 case self.findSingles:
                     self.SetSingles()
+                    # TODO refactor log beskeder så de bliver pæne i dialogen
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + ", yes"
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                         self.state = self.findNakedPairsRow
                 case self.findNakedPairsRow:
-                    self.FindNakedPairsRow()
+                    self.FindNakedPairRow()
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + ", yes"
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                         self.state = self.findNakedPairsColumn
                 case self.findNakedPairsColumn:
-                    self.FindNakedPairsColumn()
+                    # TODO refactor: self.FindNakedPairsColumn()
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + ", yes"
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                         self.state = self.findNakedPairsGroup
                 case self.findNakedPairsGroup:
-                    self.FindNakedPairsGroup()
+                    # TODO refactor: self.FindNakedPairsGroup()
                     if self.Changed:
-                        result = result + ", yes"
+                        log = log + ", yes"
                         self.state = self.updateSudoku
                     else:
-                        result = result + ", no"
+                        log = log + ", no"
                 case self.updateSudoku:
                     self.DoChange()
                     self.state = self.start
                     self.ConstraintChecked = self.Check()
                     if not self.ConstraintChecked:
-                        result = result + ' Sudoku is bad, two or more cells have same number'
+                        log = log + ' Sudoku is bad, two or more cells have same number'
         else:
-            result = self.steps[5]
+            log = self.steps[5]
 
-        return result
+        return log
    

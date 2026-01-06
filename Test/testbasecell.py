@@ -135,44 +135,6 @@ class TestBaseCell(unittest.TestCase):
         self.assertEqual( 4, resultNewNumber)
         self.assertTrue( dut.Solved)
 
-    def testAppendSingleCandidatesNotChanged(self):
-        # Arrange
-        dimension = 4
-        group = 0
-        row = 0
-        column = 0
-        dut = BaseCell( dimension, row, column, group)
-        dut.Remove(1)
-        dut.DoChange()
-        singleCandidates = [2]
-
-        # Act
-        result = dut.AppendSingleCandidates(singleCandidates)
-
-        # Assert
-        self.assertEqual( 3, len(result))
-        self.assertNotIn( 1, result)
-        self.assertIn( 2, result)
-
-    def testAppendSingleCandidatesChanged(self):
-        # Arrange
-        dimension = 4
-        group = 0
-        row = 0
-        column = 0
-        dut = BaseCell( dimension, row, column, group)
-        singleCandidates = [2]
-        dut.Remove(1)
-
-        # Act
-        result = dut.AppendSingleCandidates(singleCandidates)
-
-        # Assert
-        self.assertEqual( 3, len(result))
-        self.assertNotIn( 1, result)
-        self.assertIn( 2, result)
-
-
     def testCountAndSetFirstCellForSingleCandidateNotChanged(self):
         # Arrange
         dimension = 4

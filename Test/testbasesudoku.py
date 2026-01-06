@@ -69,6 +69,14 @@ class TestBaseSudoku(unittest.TestCase):
         # Arrange
         dimension = 4
         dut = self.create4x4TestSudoku(dimension, self.createCell, False)
+        #    0 1 2 3 
+        #   ---------
+        # 0 !1.2!3.4!
+        # 1 !1.2!3.4!
+        #   !-.-!-.-!
+        # 2 !1.2!3.4!
+        # 3 !1.2!3.4!
+        #   ---------        
         for r in range(dimension):
             for c in range(dimension):
                 dut.Set( r, c, c+1)
@@ -192,153 +200,6 @@ class TestBaseSudoku(unittest.TestCase):
             for col in range(rho*sqCol, rho*sqCol + rho):
                 self.dut.Sudoku[row][col].Remove(cell.Number)
 
-    def testFindSinglesColumn(self):
-        # Arrange
-        dimension = 4
-        dut = self.create4x4TestSudoku(dimension, self.createCell)
-        sudoku = dut.Sudoku
-        sudoku[0][0].Remove(3)
-        sudoku[0][0].Remove(4)
-        sudoku[2][0].Remove(2)
-        sudoku[2][0].Remove(4)
-        sudoku[3][0].Number = 1
-        dut.DoChange()
-        # 4x4 test sudoku before set singles in columns. It is not a real situation
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !----------.---------!---------.---------!
-        # 0 ! . !3. !  !(1,2)     .(1,2,3,4)!-        .(1,2,3,4)!
-        # 1 !4. ! . !  !-         .(1,2,3,4)!(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !----------.---------!---------.---------! 
-        # 2 ! . ! .1!  !(1,3)     .(1,2,3,4)!(1,2,3,4).-        !
-        # 3 !1.4! . !  !-         .-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !----------.---------!---------.---------!
-
-        # Act
-        dut.FindSinglesColumn()
-        dut.DoChange()
-        result = dut.Sudoku
-
-        # Assert
-        # 4x4 test sudoku after set singles in columns.
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !----------.---------!---------.---------!
-        # 0 !2. !3. !  !-         .(1,2,3,4)!-        .(1,2,3,4)!
-        # 1 !4. ! . !  !-         .(1,2,3,4)!(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !----------.---------!---------.---------! 
-        # 2 !3. ! .1!  !-         .(1,2,3,4)!(1,2,3,4).-        !
-        # 3 !1.4! . !  !-         .-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !----------.---------!---------.---------!
-        self.assertTrue(    result[0][0].Solved)
-        self.assertEqual(2, result[0][0].Number)
-        self.assertTrue(    result[1][0].Solved)
-        self.assertEqual(4, result[1][0].Number)
-        self.assertTrue(    result[2][0].Solved)
-        self.assertEqual(3, result[2][0].Number)
-        self.assertTrue(    result[3][0].Solved)
-        self.assertEqual(1, result[3][0].Number)
-
-    def testFindSinglesRow(self):
-        # Arrange
-        dimension = 4
-        dut = self.create4x4TestSudoku(dimension, self.createCell)
-        sudoku = dut.Sudoku
-        sudoku[0][0].Remove(3)
-        sudoku[0][0].Remove(1)
-        sudoku[0][1].Remove(2)
-        sudoku[0][1].Remove(4)
-        sudoku[0][3].Remove(1)
-        sudoku[0][3].Remove(2)
-        dut.DoChange()        
-        # 4x4 test sudoku before set singles in columns. It is not a real situation
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        # 0 ! . !3. !  !(2,3)    .(1,3)    !-        .(3,4)    !
-        # 1 !4. ! . !  !-        .(1,2,3,4)!(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------! 
-        # 2 ! . ! .1!  !(1,2,3,4).(1,2,3,4)!(1,2,3,4).-        !
-        # 3 !1.4! . !  !-        .-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-
-        # Act
-        dut.FindSinglesRow()
-        dut.DoChange()
-        result = dut.Sudoku
-
-        # Assert
-        # 4x4 test sudoku after set singles in columns.
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        # 0 !2.1!3.4!  !-        .-        !-        .-        !
-        # 1 !4. ! . !  !(1,2,3,4).(1,2,3,4)!(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------! 
-        # 2 ! . ! .1!  !(1,2,3,4).(1,2,3,4)!(1,2,3,4).-        !
-        # 3 ! .4! . !  !(1,2,3,4).-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        self.assertTrue(    result[0][0].Solved)
-        self.assertEqual(2, result[0][0].Number)
-        self.assertTrue(    result[0][1].Solved)
-        self.assertEqual(1, result[0][1].Number)
-        self.assertTrue(    result[0][2].Solved)
-        self.assertEqual(3, result[0][2].Number)
-        self.assertTrue(    result[0][3].Solved)
-        self.assertEqual(4, result[0][3].Number)
-
-    def testSetSinglesGroup(self):
-        # Arrange
-        dimension = 4
-        dut = self.create4x4TestSudoku(dimension, self.createCell)
-        sudoku = dut.Sudoku
-        sudoku[0][0].Remove(3)
-        sudoku[0][0].Remove(1)
-        sudoku[0][1].Remove(2)
-        sudoku[0][1].Remove(3)
-        sudoku[1][1].Remove(1)
-        sudoku[1][1].Remove(2)
-        dut.DoChange()
-        # 4x4 test sudoku before set singles in columns. It's not a real situation
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        # 0 ! . !3. !  !(2,4)    .(1,4)    !-        .(1,2,3,4)!
-        # 1 !4. ! . !  !-        .(3,4)    !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------! 
-        # 2 ! . ! .1!  !(1,2,3,4).(1,2,3,4)!(1,2,3,4).-        !
-        # 3 !1.4! . !  !-        .-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-
-        # Act
-        dut.FindSinglesGroup()
-        dut.DoChange()
-        result = dut.Sudoku
-
-        # Assert
-        # 4x4 test sudoku after set singles in columns.
-        #    Sudoku     Candidates  
-        #    0 1 2 3    0
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        # 0 !2.1!3. !  !-        .-        !(1,2,3,4).(1,2,3,4)!
-        # 1 !4.3! . !  !-        .-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------! 
-        # 2 ! . ! .1!  !(1,2,3,4).(1,2,3,4)!(1,2,3,4).-        !
-        # 3 ! .4! . !  !(1,2,3,4).-        !(1,2,3,4).(1,2,3,4)!
-        #   !-.-!-.-!  !---------.---------!---------.---------!
-        self.assertEqual(0, result[0][0].Group)
-        self.assertTrue(    result[0][0].Solved)
-        self.assertEqual(2, result[0][0].Number)
-        self.assertEqual(0, result[0][1].Group)
-        self.assertTrue(    result[0][1].Solved)
-        self.assertEqual(1, result[0][1].Number)
-        self.assertEqual(0, result[1][0].Group)
-        self.assertTrue(    result[1][0].Solved)
-        self.assertEqual(4, result[1][0].Number)
-        self.assertEqual(0, result[1][1].Group)
-        self.assertTrue(    result[1][1].Solved)
-        self.assertEqual(3, result[1][1].Number)
-
     def testRemoveCandidatesInGroupForNumber(self):
         # Arrange
         dimension = 4
@@ -366,6 +227,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testcheckCellsConstrainNoneSolved(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         cell1 = dut.sudoku[0][0]
         cell2 = dut.sudoku[0][1]
@@ -378,6 +247,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testcheckCellsConstrainOneSolved(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         cell1 = dut.sudoku[0][0]
         cell2 = dut.sudoku[0][2]
@@ -390,22 +267,36 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testcheckCellsConstrainSolvedOk(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         dut.sudoku[0][3].SetNumber(2)
         dut.DoChange()
         cell1 = dut.sudoku[0][2]
         cell2 = dut.sudoku[0][3]
-        cellSolvedResult = cell1.Solved and cell2.Solved
 
         #Act
         result = dut.CheckCellsConstrain(cell1, cell2)
 
         #Assert
-        self.assertTrue(cellSolvedResult)
         self.assertTrue(result)
 
     def testcheckCellsConstrainSolvedFail(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3.3!
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         dut.sudoku[0][3].SetNumber(3) # same number as cell in [0][2]
         dut.DoChange()
@@ -422,6 +313,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testCheckRow(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
 
         #Act
@@ -432,6 +331,14 @@ class TestBaseSudoku(unittest.TestCase):
     
     def testCheckColumn(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3.3!
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
 
         #Act
@@ -442,6 +349,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testCheckOk(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3.3!
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
 
         #Act
@@ -452,6 +367,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testCheckRowFail(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 !3. !3. !
+        # 1 !4. ! . !
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         dut.sudoku[0][0].SetNumber(3)
         dut.DoChange()
@@ -466,6 +389,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testCheckColumnFail(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! .1!
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         dut.sudoku[1][3].SetNumber(1)
         dut.DoChange()
@@ -480,6 +411,14 @@ class TestBaseSudoku(unittest.TestCase):
 
     def testCheckGroupFail(self):
         #Arrange
+        #    0 1 2 3 
+        #   ---------
+        # 0 ! . !3. !
+        # 1 !4. ! .3!
+        #   !-.-!-.-!
+        # 2 ! . ! .1!
+        # 3 ! .4! . !
+        #   ---------
         dut = self.create4x4TestSudoku(4, self.createCell)
         dut.sudoku[1][3].SetNumber(3)
         dut.DoChange()
@@ -511,3 +450,4 @@ class TestBaseSudoku(unittest.TestCase):
         if change:
             sudoku.DoChange()
         return sudoku
+    

@@ -5,7 +5,7 @@ class BaseSudoku:
         self.dimension = dimension # = rho*rho
         self.type = type # Enumeration: ('Normal', 'Jigsaw', 'Hyper', 'Samurai', 'X' )
         self.sudoku = []  # the sudoku arranged by rows and columns
-        self.groups = []  # the soudoku arranged by groups
+        self.groups = []  # the soudoku arranged by groups of cells
         for g in range(self.dimension):
             self.groups.append([])
         for r in range(self.dimension):
@@ -26,36 +26,37 @@ class BaseSudoku:
     
     @property
     def Solved(self):
-        result = True
+        #result = True # init result before use
         for r in range(self.dimension):
             for c in range(self.dimension):
-                result = result and self.sudoku[r][c].Solved
+                #result = result and self.sudoku[r][c].Solved
+                result = self.sudoku[r][c].Solved
                 if not result:
                     break
             if not result:
                 break
-        return result
+        return result # returns false at first unsolved cell found
     
     @property
     def Changed(self):
-        result = False
+        result = False  # init result before use
         for r in range(self.dimension):
             for c in range(self.dimension):
-                result = result or self.sudoku[r][c].Changed
+                #result = result or self.sudoku[r][c].Changed
+                result = self.sudoku[r][c].Changed
                 if result:
                     break
             if result:
                 break
-        return result
+        return result # returns true at first changed cell
 
     def DoChange(self):
         for r in range(self.dimension):
             for c in range(self.dimension):
                 self.sudoku[r][c].DoChange()
     
-
     def CheckCellsConstrain(self, cell1, cell2):
-        # returns true when one of the cells is not solved, otherwise numbers have not to be the same
+        # returns true when any of the cells is unsolved, or numbers are not equal
         return (not cell1.Solved or not cell2.Solved) or (cell1.Number != cell2.Number)
 
     def CheckRow(self):
@@ -105,9 +106,16 @@ class BaseSudoku:
         return self.CheckRow() and self.CheckColumn() and self.CheckGroup()
 
     def SetSingleCandidatesAsnewNumber(self):
+        sb = []  # String Builder
         for row in range( 0, self.dimension):
             for col in range( 0, self.dimension):
-                self.sudoku[row][col].SetSingleCandidateToNewNumber()
+                newNumber = self.sudoku[row][col].SetSingleCandidateToNewNumber()
+                if newNumber != 0:
+                    # return message like '[2][4] = 5, [3][6] = 2,'
+                    sb.append('[' + row)
+                    sb.append('][]' + col)
+                    sb.append('] = ' + newNumber + ', ')
+        return ''.join(sb)
 
     def GetCell(self, r, c):
         return self.sudoku[r][c]
@@ -126,17 +134,23 @@ class BaseSudoku:
     def Set( self, row, col, number, isInitial=False):
         self.sudoku[row][col].SetNumber(number, isInitial)
 
+    def SetRow( self, row, numbers):
+        # For setting up test sudokus easier, 0 is no number to set
+        for col in range(0, self.dimension):
+            if 0 < numbers[col] and numbers[col] <= self.dimension:
+                self.sudoku[row][col].SetNumber(numbers[col], True)
+
     def Get( self, row, col):
         return self.sudoku[row][col].Number
-
-    def RemoveCandidatesInColumnForNumber( self, column, number):
-        # remove candidates in column
-        for row in range( 0, self.dimension):
-            self.sudoku[row][column].Remove(number)        
 
     def RemoveCandidatesInRowForNumber( self, row, number):
         # remove candidates in column
         for column in range( 0, self.dimension):
+            self.sudoku[row][column].Remove(number)        
+
+    def RemoveCandidatesInColumnForNumber( self, column, number):
+        # remove candidates in column
+        for row in range( 0, self.dimension):
             self.sudoku[row][column].Remove(number)        
 
     def RemoveCandidatesInGroupForNumber( self, group, number):
@@ -154,53 +168,55 @@ class BaseSudoku:
 
         # remove candidates
         for cell in cellsSolved:
-            self.RemoveCandidatesInColumnForNumber( cell.Column, cell.Number)
             self.RemoveCandidatesInRowForNumber( cell.Row, cell.Number)
+            self.RemoveCandidatesInColumnForNumber( cell.Column, cell.Number)
             removeCandidatesHook( cell ) # remove from square, cross, group or other formation
 
-    def FindSinglesColumn(self):
-        for column in range( 0, self.dimension):
-            singleCandidates = [] # list of unique candidates in the column
-            for row in range( 0, self.dimension):
-                singleCandidates = self.sudoku[row][column].AppendSingleCandidates(singleCandidates)
-            for candidate in singleCandidates:
-                count = 0
-                firstCell = None
-                for row in range( 0, self.dimension):
-                    count, firstCell = self.sudoku[row][column].CountAndSetFirstCellForSingleCandidate(candidate, count, firstCell)
-                if count == 1:
-                    # The candidate only appears in one cell for the column.
-                    firstCell.Number = candidate
+    def FindHiddenSingleRow(self, row, column, candidate):
+        # check if candidate is unique row-wise, break at first non-unique encounter
+        for c in range(0, self.dimension):
+            if not ( ( self.sudoku[row][c].Solved) or (column == c) ):
+                # cell to check is not solved and not the same we check unique candidate for
+                unique = candidate not in self.sudoku[row][c].Candidates
+                if not unique:
+                    break
+        return unique
 
-    def FindSinglesRow(self):
-        for row in range( 0, self.dimension):
-            singleCandidates = []
-            for column in range( 0, self.dimension):
-                singleCandidates = self.sudoku[row][column].AppendSingleCandidates(singleCandidates)
-            for candidate in singleCandidates:
-                count = 0
-                firstCell = None
-                for column in range( 0, self.dimension):
-                    count, firstCell = self.sudoku[row][column].CountAndSetFirstCellForSingleCandidate(candidate, count, firstCell)
-                if count == 1:
-                    # The candidate only appears in one cell for the row.
-                    firstCell.Number = candidate
+    def FindHiddenSingleColumn(self, row, column, candidate):
+        # check candidate is unique column-wise, break at first non-unique encounter
+        for r in range(0, self.dimension):
+            if not ( ( self.sudoku[r][column].Solved) or (row == r) ):
+                # cell to check is not solved and not the same we check unique candidate for
+                unique = candidate not in self.sudoku[r][column].Candidates
+                if not unique:
+                    break
+        return unique
 
-    def FindSinglesGroup(self):
-        for group in self.Groups:
-            singleCandidates = []
-            for cell in group:
-                singleCandidates = cell.AppendSingleCandidates(singleCandidates)
-            for candidate in singleCandidates:
-                count = 0
-                firstCell = None
-                for cell in group:
-                    count, firstCell = cell.CountAndSetFirstCellForSingleCandidate(candidate, count, firstCell)
-                if count == 1:
-                    # The candidate only appears in one cell for the group.
-                    firstCell.Number = candidate
+    def FindHiddenSingleGroup(self, row, column, group, candidate):
+        # check if candidate is unique group-wise, break at first non-unique encounter
+        for cellInGroup in group:
+            if not ( ( cellInGroup.Solved) or (row == cellInGroup.Row and column == cellInGroup.Column) ):
+                # cell to check is not solved and not the same we check unique candidate for
+                unique = candidate not in cellInGroup.Candidates
+                if not unique:
+                    break
+        return unique
 
-    def FindSinglesBase(self, setSinglesHook):
-        self.FindSinglesRow()
-        self.FindSinglesColumn()
-        setSinglesHook()
+    def FindHiddenSingleForCell(self, cell):
+        # Identify if one of the cell's candidates is unique in the row, column or group
+        for candidate in cell.Candidates:
+            unique = self.FindHiddenSingleRow(cell.Row, cell.Column, candidate)
+            if unique:
+                # Found a unique candidate stop candidate loop
+                break
+            unique = self.FindHiddenSingleColumn(cell.Row, cell.Column, candidate)
+            if unique:
+                # Found a unique candidate stop candidate loop
+                break
+            group = self.Groups[cell.Group]
+            unique = self.FindHiddenSingleGroup(cell.Row, cell.Column, group, candidate)
+            if unique:
+                # Found a unique candidate stop candidate loop
+                break
+        if unique:
+            cell.SetSingleCandidate(candidate)
