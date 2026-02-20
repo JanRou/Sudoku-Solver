@@ -42,7 +42,7 @@ class NormalSudoku(BaseSudoku):
         self.FindPossibleCandidatesBase(self.RemoveCandidatesHook)
 
     def SetSingles(self):
-        self.FindSinglesBase(self.FindSinglesGroup) # uses standard base hook
+        self.FindSinglesBase(self.FindSinglesGroup) # TODO findes ikke mere  # uses standard base hook
 
     def GetCellsWithPairOfCandidates(self, cellsWithPairs):
         # helper function returns tuple with two cells and a set with the two numbers in the pair
@@ -171,6 +171,7 @@ class NormalSudoku(BaseSudoku):
                     else:
                         log = log + ", no"
                         self.state = self.findPossibleCandidates
+                        
                 case self.findPossibleCandidates:
                     self.FindPossibleCandidates()
                     if self.Changed:
@@ -179,6 +180,7 @@ class NormalSudoku(BaseSudoku):
                     else:
                         log = log + ", no"
                         self.state = self.findSingles
+
                 case self.findSingles:
                     self.SetSingles()
                     # TODO refactor log beskeder så de bliver pæne i dialogen
@@ -188,6 +190,7 @@ class NormalSudoku(BaseSudoku):
                     else:
                         log = log + ", no"
                         self.state = self.findNakedPairsRow
+
                 case self.findNakedPairsRow:
                     self.FindNakedPairRow()
                     if self.Changed:
@@ -196,6 +199,7 @@ class NormalSudoku(BaseSudoku):
                     else:
                         log = log + ", no"
                         self.state = self.findNakedPairsColumn
+
                 case self.findNakedPairsColumn:
                     # TODO refactor: self.FindNakedPairsColumn()
                     if self.Changed:

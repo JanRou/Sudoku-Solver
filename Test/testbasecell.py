@@ -23,7 +23,7 @@ class TestBaseCell(unittest.TestCase):
         # Act
         solvedResult = dut.Solved
         candidatesResult = dut.Candidates
-        groupResult = dut.Group
+        groupResult = dut.Groups
         rowResult = dut.Row
         columnResult = dut.Column
 

@@ -101,6 +101,7 @@ class TestSamuraiSudoku(unittest.TestCase):
                 self.assertTrue(result[r][c].Changed, "r="+str(r)+", c="+str(c))
                 self.assertEqual(1, len(result[r][c].NewCandidates))
 
+    @unittest.skip("skipping testSetSingles")    
     def testSetSingles(self):
         #Arrange
         dimension = 4

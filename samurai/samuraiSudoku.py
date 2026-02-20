@@ -103,12 +103,13 @@ class SamuraiSudoku():
             # TODO this is standard base sudoku rule. Samurai rule is different for shared corners
 
     def SetSinglesGroup(self, sudoku):
-        sudoku.FindSinglesGroup()  # uses standard base hook
+        sudoku.FindSinglesGroup()  # TODO findes ikke mere  # uses standard base hook
 
     def makeSetSinglesGroup( self, sudoku):
         return functools.partial(self.SetSinglesGroup, sudoku=sudoku)
 
     def SetSingles(self):
+        # TODO FindSingles is under debugging, because it didn't work
         for sudoku in self.sudokus:
             setSinglesHook = self.makeSetSinglesGroup(sudoku)
             sudoku.FindSinglesBase(setSinglesHook)

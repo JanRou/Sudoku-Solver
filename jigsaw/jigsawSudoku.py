@@ -54,7 +54,7 @@ class JigsawSudoku(BaseSudoku):
         self.FindPossibleCandidatesBase(self.RemoveCandidatesHook)
 
     def SetSingles(self):
-        self.FindSinglesBase(self.FindSinglesGroup) # uses standard base hook
+        self.FindSinglesBase(self.FindSinglesGroup) # TODO findes ikke mere  # uses standard base hook
 
     # TODO DRY - all sudokus do this
     def TakeStep(self):

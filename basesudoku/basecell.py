@@ -1,7 +1,7 @@
 import math
 
 class BaseCell:
-    def __init__(self, dim, row, col, group):
+    def __init__(self, dim, row, col, groups):
         self.number = 0 # 0 means not solved, 1 - n means solved
         self.dimension = dim # 4=2x2, 9=3x3, 16=4x4, 25=5x5 ...
         self.row=row # row and column are 0 based
@@ -11,7 +11,7 @@ class BaseCell:
         self.candidates = []
         for col in range(1, 1+self.dimension):
             self.candidates.append(col)
-        self.group = group # Group index
+        self.groups = groups # Groups indexes
         self.changed = False # newNumber set Hvad skal flaget vise?
         self.isInitial = False # is true, when the number is given for the puzzle
         self.pairMark = False # is True when the cell contains a pair that another cell also has in the 
@@ -30,9 +30,9 @@ class BaseCell:
         return self.column
 
     @property
-    def Group(self):
-        # Returns the index of the group
-        return self.group
+    def Groups(self):
+        # Returns the indexes of the groups that the cell belongs to, for a normal sudoku it's 1, hyper 2
+        return self.groups
     
     @property
     def Number(self):
@@ -136,16 +136,14 @@ class BaseCell:
 
     def SetSingleCandidate(self, candidate):
         if not self.Solved:
-            if (not self.changed) or self.newCandidates == []:
-                self.newCandidates = self.candidates.copy() # copy so newCandidates is a new list of candidates            
-            self.newCandidates.clear()
+            self.newCandidates.clear() #clear new candidate and  se single candidate  Er det nødvendigt? 
             self.newCandidates.append(candidate)
             self.changed = True
 
     def CountAndSetFirstCellForSingleCandidate(self, singleCandidate, count, firstCell):
         # Jump over solved cells.
         candidates = self.candidates
-        if self.changed:   # 
+        if self.changed:   # ???
             candidates = self.newCandidates
         if (not self.Solved) and singleCandidate in candidates:
             count += 1

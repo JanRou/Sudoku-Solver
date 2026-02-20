@@ -5,14 +5,16 @@ class BaseSudoku:
         self.dimension = dimension # = rho*rho
         self.type = type # Enumeration: ('Normal', 'Jigsaw', 'Hyper', 'Samurai', 'X' )
         self.sudoku = []  # the sudoku arranged by rows and columns
-        self.groups = []  # the soudoku arranged by groups of cells
+        ???? Grupperne er sudoku type specfikke, så giver det mening at have dem i en base klasse?
+        self.groups = []  # the soudoku arranged by groups of cells. One cell may belong to more groups
+        if 
         for g in range(self.dimension):
             self.groups.append([])
         for r in range(self.dimension):
             row = []            
             for c in range(self.dimension):
-                cell = createCell(self.dimension, r, c)
-                self.groups[cell.Group].append(cell)
+                cell = createCell(self.dimension, r, c)  # calls the specific sudoku cell creator
+                self.groups[?????].append(cell)
                 row.append( cell )
             self.sudoku.append(row)
 
@@ -112,9 +114,9 @@ class BaseSudoku:
                 newNumber = self.sudoku[row][col].SetSingleCandidateToNewNumber()
                 if newNumber != 0:
                     # return message like '[2][4] = 5, [3][6] = 2,'
-                    sb.append('[' + row)
-                    sb.append('][]' + col)
-                    sb.append('] = ' + newNumber + ', ')
+                    sb.append("[" + str(row))
+                    sb.append("][]" + str(col))
+                    sb.append("] = " + str(newNumber) + ", ")
         return ''.join(sb)
 
     def GetCell(self, r, c):
