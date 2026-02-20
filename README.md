@@ -1,3 +1,5 @@
+The repository is no longer maintained on GitHub due to concerns about access uncertainty in the event of geopolitical disagreements between the European Union and the USA.
+
 *Sudoku Solver - Work in Progress*
 
 The sudoku solver solves normal or jig-saw puzzles using rules. The solver will be extended with other types of sudoku puzzles like hyper, X and samurai. The solver is written in python in order to learn python and program a simple user interface. And, it uses rule based solving, so it's a kind of artificial intelligence.
